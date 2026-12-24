@@ -1,136 +1,65 @@
-# Calibration Certificate Management System
+# Calibration Certificate Assistant (React and Flask)
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue.svg)](https://www.python.org/downloads/)
-[![MongoDB Version](https://img.shields.io/badge/mongodb-4.4%2B-green.svg)](https://www.mongodb.com/try/download/community)
-[![React Version](https://img.shields.io/badge/react-18.3.1-blue.svg)](https://reactjs.org/)
+Prototype for asking questions in natural language about calibration certificates stored in MongoDB. A language model translates each question into a MongoDB aggregation pipeline, a Flask API runs it and a React client shows the documents returned. A dashboard summarises the collection with fixed queries.
 
-## Introduction
-The Calibration Certificate Management System is a powerful tool designed to streamline the process of managing and querying calibration certificates. By leveraging advanced technologies such as MongoDB, OpenAI's GPT, React, and Flask, this system provides an intuitive interface for tracking certificate expirations and performing complex queries using natural language.
+**Technologies:** Python, Flask, LangChain, OpenAI API (`gpt-4o`), MongoDB, React, Tailwind CSS.
 
-## Overview
-This system is designed to manage and query calibration certificates stored in a MongoDB database. It provides a user-friendly interface built with React, allowing users to view information about the nearest expiring or most recently expired calibration certificates. The system uses a custom query generator powered by OpenAI's GPT model to convert natural language queries into MongoDB aggregation pipelines.
+This is the second version, from September 2024. The first, [AIAgent_StructureDataManagementT](https://github.com/alanslzrr/AIAgent_StructureDataManagementT), from August 2024, is a single Streamlit application. The query generation is the same; this version separates the API from the interface and adds the dashboard.
 
-![Workflow Diagram](frontend/public/images/workflowdiagram.jpg)
+<p align="center">
+  <img src="frontend/public/images/AgentAI.jpg" alt="React interface in dark mode: dashboard with 169 certificates on the left, and a chat with a question about a certificate and its twelve measurement groups" width="900">
+</p>
+<p align="center"><em>Dashboard and one question about the measurement groups of a certificate.</em></p>
 
-## Table of Contents
+## How it works
 
-1. [Technologies Used](#technologies-used)
-2. [System Architecture](#system-architecture)
-3. [MongoDB Configuration](#mongodb-configuration)
-4. [Key Concepts](#key-concepts)
-5. [Usage Guide](#usage-guide)
-6. [File Structure](#file-structure)
-7. [Customization and Extension](#customization-and-extension)
+```mermaid
+flowchart LR
+    UI["React client"] -->|"POST /api/chat"| P["Prompt: schema,<br/>five examples, question"]
+    P --> M["gpt-4o"]
+    M -->|"JSON pipeline"| DB[("MongoDB")]
+    UI -->|"GET /api/dashboard"| Q["Fixed pipelines"]
+    Q --> DB
+    DB -->|"documents"| UI
+```
 
-## Features
-- Real-time tracking of certificate expirations
-- Natural language querying powered by OpenAI GPT
-- User-friendly interface built with React
-- Advanced data analysis using MongoDB aggregation pipelines
-- Customizable and extensible architecture
+- **Chat.** `backend/query_generator.py` joins the schema in `prompt.txt`, the examples in `sample.txt` and the question. The answer of the model is parsed as JSON and passed to `collection.aggregate`. The client shows the result as returned, without a written summary.
+- **Dashboard.** `backend/utils.py` counts certificates, accredited certificates and certificates with a reference standard due within 30 days. It also returns the five most frequent equipment types and the average environmental conditions.
 
-## Technologies Used
-- Python 3.8+: Core programming language for backend
-- MongoDB 4.4+: NoSQL database for storing certificate data
-- React 18.3.1: JavaScript library for building the user interface
-- Flask: Python web framework for the backend API
-- LangChain 0.0.150+: Framework for developing applications powered by language models
-- OpenAI GPT-3.5: Advanced language model for natural language processing
-- PyMongo 3.12+: MongoDB driver for Python
+Each question makes one model call and is independent of the previous ones. `agent_setup.py`, `config.py`, `htmlTemplates.py` and `ui_components.py` remain from the first version and the API does not use them.
 
-## System Architecture
-The system is built on a modular architecture:
+## Getting started
 
-1. **Data Layer**: MongoDB database storing calibration certificate data.
-2. **Backend Logic**: Flask API handling data retrieval and processing.
-3. **Query Generation**: LangChain and OpenAI GPT for natural language to MongoDB query conversion.
-4. **User Interface**: React-based web interface for user interaction.
+The project needs Python 3.11, Node.js, a MongoDB server and an OpenAI API key. The certificates belong to a calibration laboratory and are not included. The code expects the database `calibration_database` and the collection `calibration_data`, with the schema in `backend/prompt.txt`.
 
-## Prerequisites
-Before setting up the system, ensure you have:
-- Python 3.8 or higher installed
-- Node.js and npm installed
-- A MongoDB Atlas account or a local MongoDB server
-- An OpenAI API key
+```bash
+git clone https://github.com/alanslzrr/AIAgent_StructureDataManagement.git
+cd AIAgent_StructureDataManagement
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env     # set MONGODB_URI and OPENAI_API_KEY; do not commit this file
+python backend/main.py   # from the repository root, port 5000
+```
 
+In a second terminal:
 
-## MongoDB Configuration
+```bash
+cd frontend
+npm ci
+npm start                # http://localhost:3000
+```
 
-1. Create a MongoDB Atlas account or set up a local MongoDB server.
-2. Create a database named `calibration_database`.
-3. Create a collection named `calibration_data`.
-4. Import your calibration certificate data into the `calibration_data` collection.
+On macOS, AirPlay Receiver also uses port 5000 and can intercept the requests of the client. It has to be disabled in the system settings, because the client contains the address `http://localhost:5000`.
 
-Note: To change the schema loaded in MongoDB, you only need to update the schema description in the `prompt.txt` file. This file, along with `sample.txt`, defines how the system interprets and queries your data.
+## Limitations
 
-## Key Concepts
+- Generated pipelines run without validation, including stages that write, such as `$out`. The database user should be read-only.
+- The API has no authentication, accepts any origin and runs in Flask debug mode. It is intended for local use.
+- Due dates are compared as text in ISO format. With dates such as `12/31/2023`, the format visible in the screenshot of the first version, the count of upcoming dates is always zero.
+- The accuracy of the generated pipelines has not been measured and there are no automated tests.
+- OpenAI has announced the [shutdown of `gpt-4o`](https://developers.openai.com/api/docs/deprecations) for 14 January 2027. The model name is set in `backend/query_generator.py`; a replacement model may also require `temperature=1` on the same line.
 
-1. **Certificate Expiration Tracking**: The system tracks both upcoming and expired certificates, prioritizing the display of the nearest expiring certificate.
+## Licence
 
-2. **Natural Language Querying**: Utilizes OpenAI's GPT model to interpret natural language questions and generate corresponding MongoDB queries.
-
-3. **MongoDB Aggregation Pipelines**: Complex queries are constructed as a series of data processing stages, allowing for sophisticated data analysis and transformation.
-
-4. **Real-time Data Processing**: The system performs real-time calculations to determine the days until expiration or days since expiration for each certificate.
-
-5. **Modular Design**: The system is built with separate modules for data loading, query generation, and UI rendering, allowing for easy maintenance and scalability.
-
-## Usage Guide
-
-1. Access the application through your web browser (typically at `http://localhost:3000`).
-
-2. The main interface will display:
-   - A dashboard showing key metrics and certificate information.
-   - A chat interface for entering natural language queries about the certificates.
-
-3. Enter questions in natural language, such as:
-- "What uncertainty measures are in the [Group] of the [Certificate]"
-- "Provide me with all the nominals available for the [Group] in the [Certificate]"
-
-4. The system will process your query, generate a MongoDB aggregation pipeline, execute it, and display the results in the chat interface.
-   
-
-![Workflow Diagram](frontend/public/images/AgentAI.jpg)
-
-The results are accurately reflected in the MongoDB database:
-
-![MongoDB JSON Schema](frontend/public/images/MongoDB-JsonSchema.jpg)
-
-LangSmith provides detailed analytics on query performance:
-
-![LangSmith Example](frontend/public/images/LangSmithExample.jpg)
-
-Examples of complex queries the system can handle:
-- "that meas uncert are available in the [Group] of the [Certificate]"
-- "Provide me with all available nominals for the [Group] on the [Certificate]"
-
-
-## File Structure
-
-- `backend/`: Contains all backend-related files
-  - `main.py`: Main entry point for the Flask app
-  - `utils.py`: Utility functions for data processing and certificate queries
-  - `query_generator.py`: Natural language to MongoDB query conversion logic
-  - `config.py`: Configuration and environment variable management
-  - `data_loader.py`: MongoDB connection and data loading functions
-  - `prompt.txt`: Instructions for the GPT model on query generation
-  - `sample.txt`: Sample questions and queries for few-shot learning
-- `frontend/`: Contains all frontend-related files
-  - `src/`: React components and application logic
-  - `public/`: Static assets and HTML template
-
-## Customization and Extension
-
-- To add new query types, update the `prompt.txt` and `sample.txt` files in the backend with new examples.
-- For UI modifications, edit the React components in the `frontend/src` directory.
-- To change the database schema, update the schema description in `prompt.txt` and adjust the sample queries in `sample.txt` accordingly.
-
-## License
-This project is licensed under the MIT License. See the `LICENSE` file for details.
-
-For any additional questions or support, please open an issue on the GitHub repository or contact the maintainers directly.
-- Use MongoDB indexes to optimize frequent queries.
-- Implement caching for commonly accessed data to reduce database load.
-- Monitor and optimize slow-running queries using MongoDB's built-in profiling tools.
-- Regularly review LangSmith analytics to identify and optimize high-latency or costly queries.
-
+The code is available under the [MIT Licence](LICENSE). It does not cover the certificate data and the laboratory logo shown in the images, or third-party libraries.
