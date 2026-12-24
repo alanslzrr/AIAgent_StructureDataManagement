@@ -58,7 +58,7 @@ On macOS, AirPlay Receiver also uses port 5000 and can intercept the requests of
 - The API has no authentication, accepts any origin and runs in Flask debug mode. It is intended for local use.
 - Due dates are compared as text in ISO format. With dates such as `12/31/2023`, the format visible in the screenshot of the first version, the count of upcoming dates is always zero.
 - The accuracy of the generated pipelines has not been measured and there are no automated tests.
-- OpenAI has announced the [shutdown of `gpt-4o`](https://developers.openai.com/api/docs/deprecations) for 14 January 2027. The model name is set in `backend/query_generator.py`.
+- OpenAI has announced the [shutdown of `gpt-4o`](https://developers.openai.com/api/docs/deprecations) for 14 January 2027. The model name is set in `backend/query_generator.py`; a replacement model may also require `temperature=1` on the same line.
 
 ## Licence
 
