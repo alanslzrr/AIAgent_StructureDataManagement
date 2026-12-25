@@ -1,6 +1,10 @@
 # Calibration Certificate Assistant (React and Flask)
 
-Prototype for asking questions in natural language about calibration certificates stored in MongoDB. A language model translates each question into a MongoDB aggregation pipeline, a Flask API runs it and a React client shows the documents returned. A dashboard summarises the collection with fixed queries.
+**Ask about calibration certificates without writing database queries.**
+
+This project comes from the need to consult the data of calibration certificates without knowing the query language of the database that stores them. Its main value is direct access to the data: the user writes a question in natural language and receives the matching documents, next to a dashboard that summarises the collection.
+
+The application is a prototype. A language model translates each question into a MongoDB aggregation pipeline, a Flask API runs it and a React client shows the documents returned. A dashboard summarises the collection with fixed queries.
 
 **Technologies:** Python, Flask, LangChain, OpenAI API (`gpt-4o`), MongoDB, React, Tailwind CSS.
 
